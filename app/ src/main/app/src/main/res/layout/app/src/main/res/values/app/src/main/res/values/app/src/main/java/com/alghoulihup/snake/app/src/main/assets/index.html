@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Alghouli hup</title>
+  <style>
+    :root {
+      --gold-bg: #D4AF37;
+      --gold-dark: #B59224;
+      --gold-light: #E5C76B;
+      --panel-bg: #C59F2B;
+      --board-bg: #C8A432;
+      --board-border: #5C470D;
+      --snake-green: #1E7A2E;
+      --snake-head: #145A20;
+      --food-red: #B8292F;
+      --ink-dark: #1F1A0B;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: var(--gold-bg);
+      color: var(--ink-dark);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    .app-container {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 10px 12px 14px;
+      background: radial-gradient(circle at top, var(--gold-light) 0%, var(--gold-bg) 55%, var(--gold-dark) 100%);
+    }
+
+    /* الشريط العلوي */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background-color: var(--panel-bg);
+      border: 2px solid var(--board-border);
+      border-radius: 12px;
+      padding: 8px 10px;
+    }
+
+    .brand-score {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: 0.3px;
+      color: var(--ink-dark);
+      line-height: 1.1;
+    }
+
+    .score-row {
+      display: flex;
+      gap: 12px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--ink-dark);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      border: 2px solid var(--board-border);
+      background-color: var(--gold-light);
+      color: var(--ink-dark);
+      font-size: 1.15rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+      background-color: var(--gold-dark);
+    }
+
+    /* منطقة اللعب */
+    .board-wrapper {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 10px 0;
+      min-height: 0;
+    }
+
+    canvas#gameCanvas {
+      background-color: var(--board-bg);
+      border: 3px solid var(--board-border);
+      border-radius: 10px;
+      box-shadow: inset 0 0 0 2px rgba(92, 71, 13, 0.25);
+      max-width: 100%;
+      max-height: 100%;
+    }
+
+    /* قائمة الإيقاف المؤقت والسرعة */
+    .pause-overlay {
+      position: absolute;
+      inset: 0;
+      background-color: rgba(31, 26, 11, 0.72);
+      border-radius: 10px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 10;
+    }
+
+    .pause-overlay.visible {
+      display: flex;
+    }
+
+    .pause-card {
+      width: 100%;
+      max-width: 320px;
+      background-color: var(--gold-bg);
+      border: 3px solid var(--board-border);
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .pause-title {
+      margin: 0 0 12px;
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--ink-dark);
+    }
+
+    .speed-label {
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--ink-dark);
+    }
+
+    .speed-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .speed-btn {
+      padding: 10px 8px;
+      border-radius: 9px;
+      border: 2px solid var(--board-border);
+      background-color: var(--gold-light);
+      color: var(--ink-dark);
+      font-size: 0.9rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .speed-btn.active {
+      background-color: var(--snake-green);
+      color: #FFFFFF;
+      border-color: var(--snake-head);
+    }
+
+    .resume-btn {
+      width: 100%;
+      padding: 11px;
+      border-radius: 10px;
+      border: 2px solid var(--board-border);
+      background-color: var(--snake-green);
+      color: #FFFFFF;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* أزرار التحكم D-pad الكبيرة */
+    .dpad-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(2, 62px);
+      gap: 8px;
+      max-width: 360px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .dpad-btn {
+      border: 2px solid var(--board-border);
+      border-radius: 14px;
+      background-color: var(--gold-light);
+      color: var(--ink-dark);
+      font-size: 1.5rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .dpad-btn:active {
+      background-color: var(--snake-green);
+      color: #FFFFFF;
+      transform: scale(0.96);
+    }
+
+    .btn-up {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .btn-left {
+      grid-column: 1;
+      grid-row: 2;
+    }
+
+    .btn-down {
+      grid-column: 2;
+      grid-row: 2;
+    }
+
+    .btn-right {
+      grid-column: 3;
+      grid-row: 2;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <header class="top-bar">
+      <div class="brand-score">
+        <div class="brand-title">Alghouli hup</div>
+        <div class="score-row">
+          <span>النقاط: <strong id="scoreValue">0</strong></span>
+          <span>الأعلى: <strong id="bestValue">0</strong></span>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="pauseBtn" class="icon-btn" title="إيقاف / استئناف" aria-label="إيقاف مؤقت">⏸</button>
+        <button id="restartBtn" class="icon-btn" title="إعادة تشغيل" aria-label="إعادة تشغيل">↻</button>
+        <button id="closeBtn" class="icon-btn" title="إغلاق" aria-label="إغلاق">✕</button>
+      </div>
+    </header>
+
+    <main id="boardWrapper" class="board-wrapper">
+      <canvas id="gameCanvas"></canvas>
+
+      <div id="pauseOverlay" class="pause-overlay">
+        <div class="pause-card">
+          <h2 id="overlayHeading" class="pause-title">إيقاف مؤقت</h2>
+          <div class="speed-label">اختر سرعة اللعبة:</div>
+          <div class="speed-grid">
+            <button class="speed-btn" data-speed="very_slow">بطيء جداً</button>
+            <button class="speed-btn" data-speed="slow">بطيء</button>
+            <button class="speed-btn active" data-speed="medium">متوسط</button>
+            <button class="speed-btn" data-speed="fast">سريع</button>
+          </div>
+          <button id="resumeBtn" class="resume-btn">استئناف اللعب</button>
+        </div>
+      </div>
+    </main>
+
+    <nav class="dpad-container" aria-label="أزرار التحكم">
+      <button id="btnUp" class="dpad-btn btn-up" aria-label="أعلى">▲</button>
+      <button id="btnLeft" class="dpad-btn btn-left" aria-label="يسار">◀</button>
+      <button id="btnDown" class="dpad-btn btn-down" aria-label="أسفل">▼</button>
+      <button id="btnRight" class="dpad-btn btn-right" aria-label="يمين">▶</button>
+    </nav>
+  </div>
+
+  <script>
+    const GRID_SIZE = 20;
+    const SPEED_INTERVALS = {
+      very_slow: 230,
+      slow: 165,
+      medium: 115,
+      fast: 75
+    };
+
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const boardWrapper = document.getElementById("boardWrapper");
+    const scoreEl = document.getElementById("scoreValue");
+    const bestEl = document.getElementById("bestValue");
+    const pauseOverlay = document.getElementById("pauseOverlay");
+    const overlayHeading = document.getElementById("overlayHeading");
+    const pauseBtn = document.getElementById("pauseBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const closeBtn = document.getElementById("closeBtn");
+    const resumeBtn = document.getElementById("resumeBtn");
+    const speedButtons = document.querySelectorAll(".speed-btn");
+
+    let bestScore = Number(localStorage.getItem("alghouli_snake_best") || "0");
+    bestEl.textContent = bestScore;
+
+    let currentSpeedKey = "medium";
+    let snake = [];
+    let direction = { x: 1, y: 0 };
+    let nextDirection = { x: 1, y: 0 };
+    let food = { x: 10, y: 10 };
+    let score = 0;
+    let isPaused = false;
+    let isGameOver = false;
+    let loopTimer = null;
+
+    function resizeCanvas() {
+      const rect = boardWrapper.getBoundingClientRect();
+      const size = Math.max(220, Math.floor(Math.min(rect.width, rect.height)));
+      const dpr = window.devicePixelRatio || 1;
+      canvas.style.width = size + "px";
+      canvas.style.height = size + "px";
+      canvas.width = Math.floor(size * dpr);
+      canvas.height = Math.floor(size * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawGame();
+    }
+
+    function spawnFood() {
+      let candidate;
+      do {
+        candidate = {
+          x: Math.floor(Math.random() * GRID_SIZE),
+          y: Math.floor(Math.random() * GRID_SIZE)
+        };
+      } while (snake.some(seg => seg.x === candidate.x && seg.y === candidate.y));
+      food = candidate;
+    }
+
+    function resetGame(startPaused = false) {
+      snake = [
+        { x: 6, y: 10 },
+        { x: 5, y: 10 },
+        { x: 4, y: 10 }
+      ];
+      direction = { x: 1, y: 0 };
+      nextDirection = { x: 1, y: 0 };
+      score = 0;
+      scoreEl.textContent = score;
+      isGameOver = false;
+      isPaused = startPaused;
+      overlayHeading.textContent = "إيقاف مؤقت";
+      resumeBtn.textContent = "استئناف اللعب";
+      pauseOverlay.classList.toggle("visible", isPaused);
+      pauseBtn.textContent = isPaused ? "▶" : "⏸";
+      spawnFood();
+      restartLoop();
+      drawGame();
+    }
+
+    function restartLoop() {
+      if (loopTimer) {
+        clearInterval(loopTimer);
+        loopTimer = null;
+      }
+      if (!isPaused && !isGameOver) {
+        loopTimer = setInterval(stepGame, SPEED_INTERVALS[currentSpeedKey]);
+      }
+    }
+
+    function setPaused(paused) {
+      if (isGameOver) return;
+      isPaused = paused;
+      overlayHeading.textContent = "إيقاف مؤقت";
+      resumeBtn.textContent = "استئناف اللعب";
+      pauseOverlay.classList.toggle("visible", isPaused);
+      pauseBtn.textContent = isPaused ? "▶" : "⏸";
+      restartLoop();
+    }
+
+    function triggerGameOver() {
+      isGameOver = true;
+      isPaused = true;
+      restartLoop();
+      overlayHeading.textContent = "انتهت اللعبة";
+      resumeBtn.textContent = "لعب مجدداً";
+      pauseOverlay.classList.add("visible");
+      pauseBtn.textContent = "▶";
+    }
+
+    function stepGame() {
+      direction = { ...nextDirection };
+      const head = snake[0];
+      // أسلوب نوكيا الكلاسيكي: العبور من الحافة المقابلة
+      const newHead = {
+        x: (head.x + direction.x + GRID_SIZE) % GRID_SIZE,
+        y: (head.y + direction.y + GRID_SIZE) % GRID_SIZE
+      };
+
+      const hitSelf = snake.some(seg => seg.x === newHead.x && seg.y === newHead.y);
+      if (hitSelf) {
+        triggerGameOver();
+        return;
+      }
+
+      snake.unshift(newHead);
+
+      if (newHead.x === food.x && newHead.y === food.y) {
+        score += 10;
+        scoreEl.textContent = score;
+        if (score > bestScore) {
+          bestScore = score;
+          bestEl.textContent = bestScore;
+          localStorage.setItem("alghouli_snake_best", String(bestScore));
+        }
+        spawnFood();
+      } else {
+        snake.pop();
+      }
+
+      drawGame();
+    }
+
+    function drawGame() {
+      const size = parseFloat(canvas.style.width) || 300;
+      const cell = size / GRID_SIZE;
+
+      ctx.clearRect(0, 0, size, size);
+
+      // شبكة خفيفة بطابع كلاسيكي
+      ctx.strokeStyle = "rgba(92, 71, 13, 0.14)";
+      ctx.lineWidth = 1;
+      for (let i = 1; i < GRID_SIZE; i++) {
+        const pos = Math.round(i * cell) + 0.5;
+        ctx.beginPath();
+        ctx.moveTo(pos, 0);
+        ctx.lineTo(pos, size);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(0, pos);
+        ctx.lineTo(size, pos);
+        ctx.stroke();
+      }
+
+      // الطعام
+      const pad = Math.max(2, cell * 0.16);
+      ctx.fillStyle = "#B8292F";
+      ctx.fillRect(
+        food.x * cell + pad,
+        food.y * cell + pad,
+        cell - pad * 2,
+        cell - pad * 2
+      );
+
+      // الثعبان الأخضر
+      snake.forEach((seg, idx) => {
+        ctx.fillStyle = idx === 0 ? "#145A20" : "#1E7A2E";
+        const segPad = Math.max(1.5, cell * 0.1);
+        ctx.fillRect(
+          seg.x * cell + segPad,
+          seg.y * cell + segPad,
+          cell - segPad * 2,
+          cell - segPad * 2
+        );
+      });
+    }
+
+    function setDirection(x, y) {
+      if (isGameOver) return;
+      if (isPaused) {
+        setPaused(false);
+      }
+      if (x !== 0 && direction.x === -x) return;
+      if (y !== 0 && direction.y === -y) return;
+      nextDirection = { x, y };
+    }
+
+    document.getElementById("btnUp").addEventListener("click", () => setDirection(0, -1));
+    document.getElementById("btnDown").addEventListener("click", () => setDirection(0, 1));
+    document.getElementById("btnLeft").addEventListener("click", () => setDirection(-1, 0));
+    document.getElementById("btnRight").addEventListener("click", () => setDirection(1, 0));
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") setDirection(0, -1);
+      else if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") setDirection(0, 1);
+      else if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") setDirection(-1, 0);
+      else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") setDirection(1, 0);
+      else if (e.key === " ") setPaused(!isPaused);
+    });
+
+    pauseBtn.addEventListener("click", () => {
+      if (isGameOver) {
+        resetGame(false);
+      } else {
+        setPaused(!isPaused);
+      }
+    });
+
+    restartBtn.addEventListener("click", () => resetGame(false));
+
+    resumeBtn.addEventListener("click", () => {
+      if (isGameOver) {
+        resetGame(false);
+      } else {
+        setPaused(false);
+      }
+    });
+
+    closeBtn.addEventListener("click", () => {
+      if (window.AndroidBridge && typeof window.AndroidBridge.closeGame === "function") {
+        window.AndroidBridge.closeGame();
+      } else {
+        window.close();
+      }
+    });
+
+    speedButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        speedButtons.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentSpeedKey = btn.dataset.speed;
+        restartLoop();
+      });
+    });
+
+    window.addEventListener("resize", resizeCanvas);
+    resetGame(false);
+    resizeCanvas();
+  </script>
+</body>
+</html>
